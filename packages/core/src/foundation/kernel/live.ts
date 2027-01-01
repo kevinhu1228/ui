@@ -10,6 +10,7 @@ import {
 } from "./part"
 import { outranksPartType } from "./button-type"
 import type { Attrs, Part } from "./primitive-types"
+import { renderedAttrs } from "./rendered-attrs"
 
 // A copied element carries references to ids its original's parts made,
 // which aren't the author's.
@@ -83,14 +84,19 @@ function direct(names: readonly string[]) {
         }
         own.clear()
       }
+      const isPartOwn = (name: string, current: string | null) =>
+        current === last[name] || current === renderedAttrs(part)?.[name]
       const sync = (values: Attrs) => {
         for (let index = 0; index < names.length; index++) {
           const name = names[index]
           const value = values[name]
           if (value === undefined) {
+            // Reads back only a value the part had, so hundreds of options open
+            // without a read each.
             if (
-              last[name] !== undefined &&
-              el.getAttribute(name) === last[name]
+              (last[name] !== undefined ||
+                renderedAttrs(part)?.[name] !== undefined) &&
+              isPartOwn(name, el.getAttribute(name))
             ) {
               el.removeAttribute(name)
             }
@@ -101,7 +107,7 @@ function direct(names: readonly string[]) {
             const label = el.getAttribute("aria-label")
             // The author's `aria-label`, not the part's, keeps it off, as in `yieldToAuthor`.
             if (label?.trim() && label !== values["aria-label"]) {
-              if (current !== null && current === last[name]) {
+              if (isPartOwn(name, current)) {
                 el.removeAttribute(name)
               }
               continue
@@ -114,7 +120,7 @@ function direct(names: readonly string[]) {
           if (
             ownedByAuthor(name, values) &&
             current !== null &&
-            current !== last[name]
+            !isPartOwn(name, current)
           ) {
             continue
           }
