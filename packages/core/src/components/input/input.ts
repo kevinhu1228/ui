@@ -205,6 +205,8 @@ const input: InputPrimitive = inputPrimitive
  */
 function fitContent(el: HTMLTextAreaElement) {
   if (cssSupports("field-sizing", "content")) {
+    // The root's style attribute sets it on the server, but a policy that blocks
+    // inline style attributes still allows this.
     el.style.setProperty("field-sizing", "content")
     return () => el.style.removeProperty("field-sizing")
   }
@@ -290,7 +292,10 @@ const textareaPrimitive = /* @__PURE__ */ definePrimitive({
     root: slot<TextareaProps, TextareaState>({
       props: { disabled: "boolean", readOnly: "boolean", required: "boolean" },
       state: (state, { props }) => textState(state, props),
-      attrs: (state, { props }) => textAttrs(state, props),
+      attrs: (state, { props }) => ({
+        ...textAttrs(state, props),
+        style: state.autoResize ? "field-sizing:content" : undefined,
+      }),
       on: { keydown: (event, { api }) => api.internal.submitKey(event) },
       bind: (el, { api, store }) => {
         const unbind = api.internal.bind(el as TextControl)

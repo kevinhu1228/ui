@@ -149,6 +149,13 @@ describe("textarea", () => {
     expect(Object.getOwnPropertyDescriptor(el, "value")).toBeUndefined()
   })
 
+  test("with autoResize, the root asks for field-sizing before it binds, as on the server", () => {
+    const instance = textarea({ id: "t", autoResize: true })
+    expect(attrs(instance.part("root", {})).style).toBe("field-sizing:content")
+    instance.setOptions({ id: "t" })
+    expect(attrs(instance.part("root", {})).style).toBeUndefined()
+  })
+
   test("with autoResize, browsers with field-sizing size it with CSS", () => {
     vi.stubGlobal("CSS", {
       supports: (property: string, value: string) =>
@@ -156,6 +163,7 @@ describe("textarea", () => {
     })
     const { el, unbind } = setup({ autoResize: true, defaultValue: "One\nTwo" })
     expect(el.style.fieldSizing).toBe("content")
+    el.value = "One\nTwo\nThree"
     expect(el.style.height).toBe("")
     unbind()
     expect(el.style.fieldSizing).toBe("")
